@@ -7,6 +7,7 @@ import { MonthlyBarChart } from './monthly/MonthlyBarChart';
 import { MonthlyDonutChart } from './monthly/MonthlyDonutChart';
 import { ProductMatrix } from './monthly/ProductMatrix';
 import { MonthlyLedgerTable } from './monthly/MonthlyLedgerTable';
+import { ClientStatsTable } from './monthly/ClientStatsTable';
 
 export default function MonthlyReportPage() {
   const d = useMonthlyData();
@@ -110,6 +111,14 @@ export default function MonthlyReportPage() {
           rows={d.filteredRows}
           totals={d.totals}
           onExportCSV={d.handleExportCSV}
+        />
+
+        <ClientStatsTable
+          isAr={d.isAr}
+          lang={d.lang}
+          loading={d.loading}
+          stats={d.clientStats}
+          totals={d.clientTotals}
         />
 
         <div className="text-xs text-slate-500 text-center flex items-center justify-center gap-2 py-3">
