@@ -94,6 +94,36 @@ export function useMonthlyData() {
     }).filter(p => p.val > 0).sort((a, b) => b.val - a.val);
   }, [allRows, selectedMonth]);
 
+  // ================= إحصائيات الزبائن =================
+  const clientStats = useMemo(() => {
+    const map = new Map<string, { name: string; ops: number; qty: number; revenue: number; lastDate: string; lastMonth: string; wilaya: string }>();
+    const inMonth = (s: SortieItem) => selectedMonth === 'all' || monthOf(s.date) === selectedMonth;
+    const inProd = (s: SortieItem) => selectedProduct === 'all' || (Number((s as any)[selectedProduct]) || 0) > 0;
+
+    sorties.forEach(s => {
+      if (!inMonth(s) || !inProd(s)) return;
+      const name = (s.client || '').trim() || (isAr ? 'غير معروف' : 'Inconnu');
+      const mont = Number(s.montant) || 0;
+      const qty = selectedProduct === 'all'
+        ? PRODUCTS_LIST.reduce((a, p) => a + (Number((s as any)[p.key]) || 0), 0)
+        : (Number((s as any)[selectedProduct]) || 0);
+      const c = map.get(name) || { name, ops: 0, qty: 0, revenue: 0, lastDate: '', lastMonth: '', wilaya: '' };
+      c.ops += 1;
+      c.qty += qty;
+      c.revenue += mont;
+      if ((s.date || '') >= c.lastDate) { c.lastDate = s.date || ''; c.lastMonth = monthOf(s.date || ''); c.wilaya = s.wilaya || c.wilaya; }
+      map.set(name, c);
+    });
+
+    return Array.from(map.values()).sort((a, b) => b.revenue - a.revenue);
+  }, [sorties, selectedMonth, selectedProduct, isAr]);
+
+  const clientTotals = useMemo(() => {
+    const t = { ops: 0, qty: 0, revenue: 0 };
+    clientStats.forEach(c => { t.ops += c.ops; t.qty += c.qty; t.revenue += c.revenue; });
+    return t;
+  }, [clientStats]);
+
   const handleExportCSV = () => {
     const h = isAr ? ['الشهر','كود المنتج','الاسم','وارد','صادر','الرصيد','المداخيل'] : ['Mois','Code','Nom','Entree','Sortie','Solde','Revenu'];
     const lines = [h.join(',')];
@@ -103,5 +133,5 @@ export function useMonthlyData() {
     const a = document.createElement('a'); a.href = url; a.download = `rapport-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(url);
   };
 
-  return { lang, setLang, isAr, loading, error, loadData, months, allRows, filteredRows, totals, sortiesCount: sorties.length, selectedProduct, setSelectedProduct, selectedMonth, setSelectedMonth, monthlyChartData, distributionData, handleExportCSV };
+  return { lang, setLang, isAr, loading, error, loadData, months, allRows, filteredRows, totals, sortiesCount: sorties.length, selectedProduct, setSelectedProduct, selectedMonth, setSelectedMonth, monthlyChartData, distributionData, clientStats, clientTotals, handleExportCSV };
 }
