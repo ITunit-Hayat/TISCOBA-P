@@ -8,6 +8,7 @@ import { MonthlyDonutChart } from './monthly/MonthlyDonutChart';
 import { ProductMatrix } from './monthly/ProductMatrix';
 import { MonthlyLedgerTable } from './monthly/MonthlyLedgerTable';
 import { ClientStatsTable } from './monthly/ClientStatsTable';
+import { ClientDetailPanel } from './monthly/ClientDetailPanel';
 
 export default function MonthlyReportPage() {
   const d = useMonthlyData();
@@ -113,12 +114,21 @@ export default function MonthlyReportPage() {
           onExportCSV={d.handleExportCSV}
         />
 
+        <ClientDetailPanel
+          isAr={d.isAr}
+          lang={d.lang}
+          detail={d.clientDetail}
+          onClose={() => d.setSelectedClient(null)}
+        />
+
         <ClientStatsTable
           isAr={d.isAr}
           lang={d.lang}
           loading={d.loading}
           stats={d.clientStats}
           totals={d.clientTotals}
+          selectedClient={d.selectedClient}
+          onSelectClient={(name) => d.setSelectedClient(d.selectedClient === name ? null : name)}
         />
 
         <div className="text-xs text-slate-500 text-center flex items-center justify-center gap-2 py-3">
