@@ -124,6 +124,44 @@ export function useMonthlyData() {
     return t;
   }, [clientStats]);
 
+  // ================= تفاصيل زبون محدد =================
+  const [selectedClient, setSelectedClient] = useState<string | null>(null);
+
+  const clientDetail = useMemo(() => {
+    if (!selectedClient) return null;
+    const list = sorties
+      .filter(s => ((s.client || '').trim() || (isAr ? 'غير معروف' : 'Inconnu')) === selectedClient)
+      .slice()
+      .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+    const ops = list.map(s => {
+      const products = PRODUCTS_LIST
+        .map(p => ({ key: p.key, code: p.code, color: p.color, qty: Number((s as any)[p.key]) || 0 }))
+        .filter(x => x.qty > 0);
+      return {
+        id: s.id,
+        date: s.date || '',
+        month: monthOf(s.date || ''),
+        wilaya: s.wilaya || '',
+        montant: Number(s.montant) || 0,
+        notes: s.notes || '',
+        totalQty: products.reduce((a, x) => a + x.qty, 0),
+        products,
+      };
+    });
+
+    const monthMap = new Map<string, { month: string; ops: number; qty: number; revenue: number }>();
+    ops.forEach(o => {
+      const m = monthMap.get(o.month) || { month: o.month, ops: 0, qty: 0, revenue: 0 };
+      m.ops += 1; m.qty += o.totalQty; m.revenue += o.montant;
+      monthMap.set(o.month, m);
+    });
+    const monthly = Array.from(monthMap.values()).sort((a, b) => b.month.localeCompare(a.month));
+
+    const totals = ops.reduce((t, o) => ({ ops: t.ops + 1, qty: t.qty + o.totalQty, revenue: t.revenue + o.montant }), { ops: 0, qty: 0, revenue: 0 });
+    return { name: selectedClient, ops, monthly, totals, lastWilaya: ops[0]?.wilaya || '' };
+  }, [sorties, selectedClient, isAr]);
+
   const handleExportCSV = () => {
     const h = isAr ? ['الشهر','كود المنتج','الاسم','وارد','صادر','الرصيد','المداخيل'] : ['Mois','Code','Nom','Entree','Sortie','Solde','Revenu'];
     const lines = [h.join(',')];
@@ -133,5 +171,5 @@ export function useMonthlyData() {
     const a = document.createElement('a'); a.href = url; a.download = `rapport-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(url);
   };
 
-  return { lang, setLang, isAr, loading, error, loadData, months, allRows, filteredRows, totals, sortiesCount: sorties.length, selectedProduct, setSelectedProduct, selectedMonth, setSelectedMonth, monthlyChartData, distributionData, clientStats, clientTotals, handleExportCSV };
+  return { lang, setLang, isAr, loading, error, loadData, months, allRows, filteredRows, totals, sortiesCount: sorties.length, selectedProduct, setSelectedProduct, selectedMonth, setSelectedMonth, monthlyChartData, distributionData, clientStats, clientTotals, selectedClient, setSelectedClient, clientDetail, handleExportCSV };
 }

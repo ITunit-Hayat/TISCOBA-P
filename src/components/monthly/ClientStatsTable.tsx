@@ -4,9 +4,9 @@ import { fmt, monthLabel, round2, Lang } from './types';
 
 interface ClientStat { name: string; ops: number; qty: number; revenue: number; lastDate: string; lastMonth: string; wilaya: string; }
 interface ClientTotals { ops: number; qty: number; revenue: number; }
-interface Props { isAr: boolean; lang: Lang; loading: boolean; stats: ClientStat[]; totals: ClientTotals; }
+interface Props { isAr: boolean; lang: Lang; loading: boolean; stats: ClientStat[]; totals: ClientTotals; selectedClient?: string | null; onSelectClient?: (name: string) => void; }
 
-export function ClientStatsTable({ isAr, lang, loading, stats, totals }: Props) {
+export function ClientStatsTable({ isAr, lang, loading, stats, totals, selectedClient, onSelectClient }: Props) {
   const medal = (i: number) => {
     if (i === 0) return 'bg-amber-100 text-amber-700 border-amber-200';
     if (i === 1) return 'bg-slate-200 text-slate-700 border-slate-300';
@@ -48,10 +48,22 @@ export function ClientStatsTable({ isAr, lang, loading, stats, totals }: Props) 
             {!loading && stats.length === 0 && (<tr><td colSpan={7} className="px-4 py-10 text-center text-slate-400 text-sm">{isAr ? 'لا توجد عمليات بيع لهذه الفترة' : 'Aucune vente sur cette période'}</td></tr>)}
             {stats.map((c, i) => {
               const share = totals.revenue > 0 ? Math.round((c.revenue / totals.revenue) * 100) : 0;
+              const active = selectedClient === c.name;
               return (
-                <tr key={c.name} className="hover:bg-slate-50/70 transition">
+                <tr
+                  key={c.name}
+                  onClick={() => onSelectClient?.(c.name)}
+                  className={`transition cursor-pointer ${active ? 'bg-indigo-50/70 ring-2 ring-inset ring-indigo-300' : 'hover:bg-slate-50/70'}`}
+                  title={isAr ? 'اضغط لعرض إحصائيات الزبون' : 'Voir les stats du client'}
+                >
                   <td className="px-4 py-3"><span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-black border ${medal(i)}`}>{i + 1}</span></td>
-                  <td className="px-4 py-3"><div className="font-bold text-slate-800">{c.name}</div>{c.wilaya && <div className="text-[11px] text-slate-400">{c.wilaya}</div>}</td>
+                  <td className="px-4 py-3">
+                    <div className="font-bold text-slate-800 flex items-center gap-1.5">
+                      {c.name}
+                      {active && <span className="text-[10px] font-black text-indigo-600 bg-indigo-100 px-1.5 py-0.5 rounded-md">{isAr ? 'مُحدد' : 'Sélectionné'}</span>}
+                    </div>
+                    {c.wilaya && <div className="text-[11px] text-slate-400">{c.wilaya}</div>}
+                  </td>
                   <td className="px-4 py-3 text-center"><span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-xs font-bold"><ShoppingCart className="w-3 h-3" /> {c.ops}</span></td>
                   <td className="px-4 py-3 text-end font-semibold text-slate-700">{fmt(c.qty)}</td>
                   <td className="px-4 py-3 text-end font-bold text-emerald-600">{round2(c.revenue).toFixed(2)}</td>
